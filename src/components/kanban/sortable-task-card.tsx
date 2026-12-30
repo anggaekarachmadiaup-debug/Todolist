@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Trash2, GripVertical } from 'lucide-react';
+import { Trash2, GripVertical, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ColumnId, Task } from '@/lib/types';
 
@@ -9,9 +9,10 @@ interface SortableTaskCardProps {
   task: Task;
   column: ColumnId;
   onDelete: (taskId: string) => void;
+  onAdvance: (taskId: string) => void;
 }
 
-export function SortableTaskCard({ task, column, onDelete }: SortableTaskCardProps) {
+export function SortableTaskCard({ task, column, onDelete, onAdvance }: SortableTaskCardProps) {
   const [confirming, setConfirming] = useState(false);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
     id: task.id,
@@ -34,6 +35,21 @@ export function SortableTaskCard({ task, column, onDelete }: SortableTaskCardPro
       )}
     >
       <div className="flex items-start gap-2">
+        {/* Checklist / advance button — only shown for todo and doing columns */}
+        {column !== 'done' && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAdvance(task.id);
+            }}
+            aria-label={`Mark task as ${column === 'todo' ? 'in progress' : 'done'}: ${task.title}`}
+            className="mt-0.5 shrink-0 rounded-md p-0.5 text-slate-300 opacity-0 transition-all duration-200 hover:bg-emerald-50 hover:text-emerald-500 focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+          </button>
+        )}
+
+        {/* Drag handle */}
         <button
           {...attributes}
           {...listeners}
@@ -42,12 +58,16 @@ export function SortableTaskCard({ task, column, onDelete }: SortableTaskCardPro
         >
           <GripVertical className="h-4 w-4" />
         </button>
+
+        {/* Task title and description */}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-snug text-slate-800">{task.title}</p>
           {task.description && (
             <p className="mt-1 text-xs leading-relaxed text-slate-500">{task.description}</p>
           )}
         </div>
+
+        {/* Delete button with two-step confirmation */}
         {confirming ? (
           <div className="flex shrink-0 items-center gap-1">
             <button

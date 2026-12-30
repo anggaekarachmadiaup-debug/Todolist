@@ -9,11 +9,12 @@ import { AddTaskForm } from './add-task-form';
 interface KanbanColumnProps {
   id: ColumnId;
   tasks: Task[];
-  onAdd: (title: string, description?: string) => void;
+  onAdd?: (title: string, description?: string) => void;
   onDelete: (taskId: string) => void;
+  onAdvance: (taskId: string) => void;
 }
 
-export function KanbanColumn({ id, tasks, onAdd, onDelete }: KanbanColumnProps) {
+export function KanbanColumn({ id, tasks, onAdd, onDelete, onAdvance }: KanbanColumnProps) {
   const meta = COLUMN_META[id];
   const { setNodeRef, isOver } = useDroppable({ id });
 
@@ -42,7 +43,13 @@ export function KanbanColumn({ id, tasks, onAdd, onDelete }: KanbanColumnProps) 
             style={{ minHeight: '4rem' }}
           >
             {tasks.map((task) => (
-              <SortableTaskCard key={task.id} task={task} column={id} onDelete={onDelete} />
+              <SortableTaskCard
+                key={task.id}
+                task={task}
+                column={id}
+                onDelete={onDelete}
+                onAdvance={onAdvance}
+              />
             ))}
             {tasks.length === 0 && (
               <div className="flex h-20 items-center justify-center rounded-xl border border-dashed border-slate-300/70 text-sm text-slate-400">
@@ -52,9 +59,11 @@ export function KanbanColumn({ id, tasks, onAdd, onDelete }: KanbanColumnProps) 
           </div>
         </SortableContext>
 
-        <div className="pb-3 pt-3">
-          <AddTaskForm onAdd={onAdd} />
-        </div>
+        {id === 'todo' && onAdd && (
+          <div className="pb-3 pt-3">
+            <AddTaskForm onAdd={onAdd} />
+          </div>
+        )}
       </div>
     </section>
   );

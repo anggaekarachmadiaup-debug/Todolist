@@ -1,6 +1,12 @@
-import { KanbanSquare, CheckCircle2 } from 'lucide-react';
+import { KanbanSquare } from 'lucide-react';
+import type { SyncStatus as SyncStatusType } from '@/hooks/use-board-sync';
+import { SyncStatus } from './sync-status';
 
-export function Navbar() {
+interface NavbarProps {
+  status?: SyncStatusType;
+}
+
+export function Navbar({ status }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
@@ -15,10 +21,7 @@ export function Navbar() {
             <p className="text-xs leading-tight text-slate-400">Simple kanban</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-          Auto-saved
-        </div>
+        <SyncStatus status={status ?? 'loading'} />
       </div>
     </header>
   );

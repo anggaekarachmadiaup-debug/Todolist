@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -10,15 +10,24 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useBoard } from '@/hooks/use-board';
+import { useBoardSync } from '@/hooks/use-board-sync';
+import type { SyncStatus } from '@/hooks/use-board-sync';
 import type { ColumnId, Task } from '@/lib/types';
 import { COLUMN_IDS } from '@/lib/types';
 import { KanbanColumn } from './column';
 import { TaskOverlayCard } from './task-overlay-card';
 
-export function KanbanBoard() {
-  const { board, addTask, deleteTask, moveTask } = useBoard();
+interface KanbanBoardProps {
+  onStatusChange?: (status: SyncStatus) => void;
+}
+
+export function KanbanBoard({ onStatusChange }: KanbanBoardProps) {
+  const { board, status, addTask, deleteTask, moveTask, advanceTask } = useBoardSync();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
+
+  useEffect(() => {
+    onStatusChange?.(status);
+  }, [status, onStatusChange]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -65,6 +74,20 @@ export function KanbanBoard() {
     moveTask(from, column, activeId, overIndex === -1 ? undefined : overIndex);
   };
 
+  if (status === 'loading') {
+    return (
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {COLUMN_IDS.map((col) => (
+          <div key={col} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="h-5 w-24 animate-pulse rounded bg-slate-200" />
+            <div className="h-20 animate-pulse rounded-lg bg-slate-100" />
+            <div className="h-20 animate-pulse rounded-lg bg-slate-100" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -80,8 +103,9 @@ export function KanbanBoard() {
             key={col}
             id={col}
             tasks={board[col]}
-            onAdd={(title, description) => addTask(col, title, description)}
+            onAdd={col === 'todo' ? (title, description) => addTask(col, title, description) : undefined}
             onDelete={(taskId) => deleteTask(col, taskId)}
+            onAdvance={(taskId) => advanceTask(taskId)}
           />
         ))}
       </div>
